@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uploadapi
+    restart: unless-stopped
+    ports:
+      - "8011:8011"
+    environment:
+      - NODE_ENV=production
+      - PORT=8011
+      # External Database Configuration
+      - DB_HOST=${DB_HOST:-192.168.1.100}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-uploadacademic}
+      - DB_USER=${DB_USER:-uploadapi}
+      - DB_PASSWORD=${DB_PASSWORD:-changeme}
+      # API Configuration
+      - API_KEYS=${API_KEYS:-your-api-key-here}
+      - API_DOMAIN=${API_DOMAIN:-http://localhost:8011}
+      - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-50}
+      - ALLOWED_MIMETYPES=${ALLOWED_MIMETYPES:-image/jpeg,image/png,application/pdf}
+    volumes:
+      # Mount Synology NAS via NFS
+      - type: volume
+        source: synology-uploads
+        target: /app/uploads
+      # Alternative: Direct bind mount (if NAS is already mounted on host)
+      # - /mnt/nas/uploadapi/uploads:/app/uploads
+    networks:
+      - uploadapi-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8011/', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  uploadapi-network:
+    driver: bridge
+
+volumes:
+  # Synology NAS NFS Volume
+  synology-uploads:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=192.168.1.100,nolock,soft,rw  # Replace with your Synology NAS IP
+      device: ":/volume1/docker/uploadapi/uploads"  # Replace with your NAS share path

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uploadapi-config
+  namespace: uploadapi
+data:
+  NODE_ENV: "production"
+  PORT: "8011"
+  # External Database Configuration
+  DB_HOST: "192.168.1.100"  # Change to your external MySQL server IP
+  DB_PORT: "3306"
+  DB_NAME: "uploadacademic"
+  DB_USER: "uploadapi"
+  # API Configuration
+  API_DOMAIN: "https://upload.yourdomain.com"  # Change to your domain
+  MAX_FILE_SIZE_MB: "50"
+  ALLOWED_MIMETYPES: "image/jpeg,image/png,application/pdf"

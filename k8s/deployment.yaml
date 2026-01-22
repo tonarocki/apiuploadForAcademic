@@ -1,0 +1,106 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uploadapi
+  namespace: uploadapi
+  labels:
+    app: uploadapi
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: uploadapi
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: uploadapi
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      containers:
+        - name: uploadapi
+          image: uploadapi:latest  # Replace with your registry image
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8011
+              name: http
+          envFrom:
+            - configMapRef:
+                name: uploadapi-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: uploadapi-secret
+                  key: db-password
+            - name: API_KEYS
+              valueFrom:
+                secretKeyRef:
+                  name: uploadapi-secret
+                  key: api-keys
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8011
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8011
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploadapi-uploads-pvc
+      # Uncomment if using private registry
+      # imagePullSecrets:
+      #   - name: registry-secret
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: uploadapi-service
+  namespace: uploadapi
+  labels:
+    app: uploadapi
+spec:
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: 8011
+      protocol: TCP
+      name: http
+  selector:
+    app: uploadapi

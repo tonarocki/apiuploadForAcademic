@@ -1,0 +1,43 @@
+---
+# PersistentVolume for Synology NAS NFS
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: uploadapi-nfs-pv
+  labels:
+    app: uploadapi
+    type: nfs
+spec:
+  capacity:
+    storage: 100Gi  # Adjust based on your needs
+  accessModes:
+    - ReadWriteMany  # NFS supports multiple pods accessing simultaneously
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: nfs-synology
+  nfs:
+    server: 192.168.1.100  # Replace with your Synology NAS IP
+    path: /volume1/docker/uploadapi/uploads  # Replace with your NAS share path
+  mountOptions:
+    - hard
+    - nfsvers=4.1
+    - noatime
+    - nodiratime
+
+---
+# PersistentVolumeClaim for uploads
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploadapi-uploads-pvc
+  namespace: uploadapi
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-synology
+  resources:
+    requests:
+      storage: 100Gi  # Should match PV capacity
+  selector:
+    matchLabels:
+      app: uploadapi
+      type: nfs

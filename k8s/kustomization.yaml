@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: uploadapi
+
+resources:
+  - namespace.yaml
+  - secret.yaml
+  - configmap.yaml
+  - pv-synology.yaml
+  - deployment.yaml
+  - ingress.yaml
+  - hpa.yaml
+
+commonLabels:
+  app.kubernetes.io/name: uploadapi
+  app.kubernetes.io/part-of: uploadapi
+
+# Uncomment to set image from registry
+# images:
+#   - name: uploadapi
+#     newName: your-registry.com/uploadapi
+#     newTag: v1.0.0
